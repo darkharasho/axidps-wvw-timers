@@ -1,0 +1,20 @@
+{
+  "id": "darkharasho.wvw-timers",
+  "name": "WvW Timers",
+  "version": "0.1.0",
+  "author": "darkharasho",
+  "api": 1,
+  "permissions": ["gw2api", "game"],
+  "gw2api": ["account"],
+  "network": ["api.guildwars2.com"],
+  "windows": [
+    {"id": "timers", "title": "WvW Timers", "entry": "timers.html", "open": true, "place": "beside-meter",
+     "description": "objectives under Righteous Indignation, and a live log of flips",
+     "icon": "activity",
+     "settings": [
+       {"key": "show", "type": "choice", "label": "Show", "options": ["This map", "All maps"], "default": "This map"},
+       {"key": "filter", "type": "choice", "label": "Live log", "options": ["All flips", "My team's flips"], "default": "All flips"},
+       {"key": "log-size", "type": "number", "label": "Flips in the log", "min": 5, "max": 25, "step": 1, "default": 12}
+     ]}
+  ]
+}

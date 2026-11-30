@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<script src="/_sdk/axidps.js"></script>
+<script src="timers.js"></script>
+<style>
+  body { padding: 4px 6px 6px; width: 280px; box-sizing: border-box; }
+  h3 { margin: 6px 0 2px; font-size: calc(var(--fs) * 0.85); font-weight: 600; color: var(--dim); }
+  .row { display: grid; grid-template-columns: 8px 1fr auto; gap: 6px; align-items: center; height: calc(var(--rh) - 6px); }
+  .row .dot { width: 8px; height: 8px; border-radius: 2px; }
+  .row .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .n small { color: var(--dim); margin-left: 4px; }
+  .row .t { font-variant-numeric: tabular-nums; color: var(--title); font-weight: 600; }
+  .row .t.dim { color: var(--dim); font-weight: 400; }
+  .row.mine .n::after { content: " ·you"; color: var(--dim); font-size: .85em; }
+  .soon .t { color: var(--bad); }
+  .empty { color: var(--dim); padding: 3px 0; }
+  .note { color: var(--dim); padding: 4px 2px; }
+  .Red { background: #d9534f; } .Blue { background: #3b82d9; } .Green { background: #4caf5c; } .Neutral { background: #8b8f98; }
+</style>
+<div id="out"><p class="note">Loading the match…</p></div>
+<script>
+  "use strict";
+  const T = window.wvwTimers, API = "https://api.guildwars2.com";
+  const esc = s => axidps.esc(String(s ?? ""));
+  let settings = {}, game = null, names = null, world = null, match = null, mine = null, log = [], err = "";
+
+  const get = path => fetch(API + path).then(r => { if (!r.ok) throw new Error("GW2 API " + r.status); return r.json(); });
+
+  async function start() {
+    if (typeof axidps.gw2api !== "object") { err = "Needs a newer axidps."; return render(); }
+    try {
+      const t = await axidps.gw2api.token();
+      if (!t || !t.token) { err = "Save a GW2 API key in the hub (Options → GW2 API key) so the timers know your match."; return render(); }
+      const acct = await get("/v2/account?access_token=" + encodeURIComponent(t.token));
+      world = acct.world;
+      const list = await get("/v2/wvw/objectives?ids=all");
+      names = Object.fromEntries(list.map(o => [o.id, o]));
+      err = "";
+      await poll();
+      setInterval(poll, 15000);
+    } catch (e) {
+      err = "Couldn't reach the GW2 API. Trying again in a minute.";
+      render();
+      setTimeout(start, 60000);
+    }
+  }
+
+  async function poll() {
+    try {
+      const next = await get("/v2/wvw/matches?world=" + encodeURIComponent(world));
+      const now = Date.now();
+      // A new week's match: start the log over.
+      if (match && match.id !== next.id) { match = null; log = []; }
+      const fresh = match ? T.flips(match, next, names) : T.seed(next, names, now, 10 * 60000);
+      match = next;
+      mine = T.teamColour(match, world);
+      log = T.addToLog(log, fresh, Number(settings["log-size"]) || 12);
+      err = "";
+    } catch (e) {
+      err = "Couldn't reach the GW2 API. Retrying.";
+    }
+    render();
+  }
+
+  const cap = c => c ? c.charAt(0).toUpperCase() + c.slice(1) : c;
+  function render() {
+    const out = document.getElementById("out");
+    let html;
+    if (err && !match) html = `<p class="note">${esc(err)}</p>`;
+    else if (!match) html = `<p class="note">Loading the match…</p>`;
+    else {
+      const now = Date.now();
+      const here = settings.show !== "All maps" && game && game.mode === "wvw" ? game.map : null;
+      const myOwner = cap(mine);
+      const flt = e => settings.filter !== "My team's flips" || e.to === myOwner || e.from === myOwner;
+      const prot = T.protectedList(match, names, now, here);
+      const rowsP = prot.map(o => `<div class="row${o.owner === myOwner ? " mine" : ""}${o.left < 30000 ? " soon" : ""}">` +
+        `<span class="dot ${esc(o.owner)}"></span><span class="n">${esc(o.name)}<small>${esc(o.type)}${here == null ? " · " + esc(o.map) : ""}</small></span>` +
+        `<span class="t" data-tip="Righteous Indignation: can't be captured yet">${T.clock(o.left)}</span></div>`).join("");
+      const rowsL = log.filter(e => (here == null || e.mapId === here) && flt(e)).map(e =>
+        `<div class="row${e.to === myOwner ? " mine" : ""}"><span class="dot ${esc(e.to)}"></span>` +
+        `<span class="n">${esc(e.name)}<small>${e.from ? esc(e.from) + " → " : ""}${esc(e.to)}${here == null ? " · " + esc(e.map) : ""}</small></span>` +
+        `<span class="t dim">${T.ago(now - e.at)}</span></div>`).join("");
+      html = `<h3>Protected${here == null ? "" : " on this map"}</h3>${rowsP || `<p class="empty">Nothing under Righteous Indignation.</p>`}` +
+        `<h3>Live log</h3>${rowsL || `<p class="empty">No flips yet.</p>`}` + (err ? `<p class="note">${esc(err)}</p>` : "");
+      axidps.window.setStatus(mine ? `you're ${mine}` : "");
+    }
+    if (out._html !== html) { out._html = html; out.innerHTML = html; }
+  }
+
+  axidps.on("settings", s => { settings = s || {}; render(); });
+  axidps.on("game", g => { game = g; render(); });
+  axidps.ready(() => { start(); setInterval(render, 1000); });
+</script>
