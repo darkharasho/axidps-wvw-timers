@@ -77,7 +77,15 @@
   };
   const ago = ms => (ms >= 3600000 ? `${Math.floor(ms / 60000)} min ago` : `${clock(ms)} ago`);
 
-  const api = {teamColour, mapName, objectives, protectedList, flips, seed, addToLog, clock, ago, RI_MS};
+  // Your WvW team id from /v2/account (schema 2024-07-20 or later), or null when you have none.
+  function teamOf(acct) {
+    const id = acct && acct.wvw && acct.wvw.team_id;
+    return typeof id === "number" && id > 0 ? id : null;
+  }
+  // A week's match: the tier id alone repeats every week.
+  const matchKey = m => (m ? `${m.id}@${m.start_time}` : "");
+
+  const api = {teamOf, matchKey, teamColour, mapName, objectives, protectedList, flips, seed, addToLog, clock, ago, RI_MS};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.wvwTimers = api;
 })(typeof window !== "undefined" ? window : globalThis);

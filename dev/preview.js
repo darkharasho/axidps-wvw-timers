@@ -5,7 +5,7 @@ let html = fs.readFileSync(path.join(__dirname, "..", "timers.html"), "utf8");
 const stub = `<script>
 const H = {};
 const realFetch = window.fetch.bind(window);
-window.fetch = u => String(u).includes("/v2/account") ? Promise.resolve({ok: true, json: () => ({world: 11005})}) : realFetch(u);
+window.fetch = u => String(u).includes("/v2/account") ? Promise.resolve({ok: true, json: () => ({world: 1005, wvw: {team_id: 11005}})}) : realFetch(u);
 window.axidps = {on(t, f) { (H[t] = H[t] || []).push(f); }, ready(f) { setTimeout(() => { emit("settings", {show: "All maps"}); f(); }, 0); },
   gw2api: {token: () => Promise.resolve({token: "preview"})}, window: {setStatus(t) { document.title = t; }},
   esc: s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])};

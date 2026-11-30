@@ -24,20 +24,25 @@
   const esc = s => axidps.esc(String(s ?? ""));
   let settings = {}, game = null, names = null, world = null, match = null, mine = null, log = [], err = "";
 
-  const get = path => fetch(API + path).then(r => { if (!r.ok) throw new Error("GW2 API " + r.status); return r.json(); });
+  const get = path => fetch(API + path).then(r => {
+    if (!r.ok) { const e = new Error("GW2 API " + r.status); e.status = r.status; throw e; }
+    return r.json();
+  });
+  let relink = false; // the team id found no match (teams relink at reset): read the account again
 
   async function start() {
     if (typeof axidps.gw2api !== "object") { err = "Needs a newer axidps."; return render(); }
     try {
       const t = await axidps.gw2api.token();
       if (!t || !t.token) { err = "Save a GW2 API key in the hub (Options → GW2 API key) so the timers know your match."; return render(); }
-      const acct = await get("/v2/account?access_token=" + encodeURIComponent(t.token));
-      world = acct.world;
+      // Since the WvW restructuring your team is wvw.team_id (that schema), not your home world.
+      const acct = await get("/v2/account?v=2024-07-20T01:00:00Z&access_token=" + encodeURIComponent(t.token));
+      world = T.teamOf(acct);
+      if (!world) { err = "Your account isn't on a WvW team yet. Try again after the next reset."; return render(); }
       const list = await get("/v2/wvw/objectives?ids=all");
       names = Object.fromEntries(list.map(o => [o.id, o]));
       err = "";
-      await poll();
-      setInterval(poll, 15000);
+      loop();
     } catch (e) {
       err = "Couldn't reach the GW2 API. Trying again in a minute.";
       render();
@@ -45,18 +50,25 @@
     }
   }
 
+  // One poll at a time, 15 s after the last one finished, so slow answers never overlap.
+  async function loop() {
+    await poll();
+    if (relink) { relink = false; setTimeout(start, 15000); return; }
+    setTimeout(loop, 15000);
+  }
   async function poll() {
     try {
       const next = await get("/v2/wvw/matches?world=" + encodeURIComponent(world));
       const now = Date.now();
-      // A new week's match: start the log over.
-      if (match && match.id !== next.id) { match = null; log = []; }
+      // A new week's match (match ids stay per tier, so the start time tells): start the log over.
+      if (match && T.matchKey(match) !== T.matchKey(next)) { match = null; log = []; }
       const fresh = match ? T.flips(match, next, names) : T.seed(next, names, now, 10 * 60000);
       match = next;
       mine = T.teamColour(match, world);
       log = T.addToLog(log, fresh, Number(settings["log-size"]) || 12);
       err = "";
     } catch (e) {
+      if (e && e.status === 404) relink = true;
       err = "Couldn't reach the GW2 API. Retrying.";
     }
     render();

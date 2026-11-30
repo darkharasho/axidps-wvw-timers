@@ -64,3 +64,14 @@ test("clock", () => {
   assert.strictEqual(T.ago(42000), "0:42 ago");
   assert.strictEqual(T.ago(3700000), "61 min ago");
 });
+
+test("team_from_account", () => {
+  assert.strictEqual(T.teamOf({world: 1005, wvw: {team_id: 11005, rank: 3}}), 11005);
+  assert.strictEqual(T.teamOf({world: 1005, wvw: {team_id: 0}}), null, "no team yet");
+  assert.strictEqual(T.teamOf({world: 1005}), null, "the old home world is not a team");
+});
+
+test("match_key_changes_at_reset", () => {
+  assert.notStrictEqual(T.matchKey({id: "1-1", start_time: "2026-11-28T02:00:00Z"}),
+    T.matchKey({id: "1-1", start_time: "2026-12-05T02:00:00Z"}));
+});
