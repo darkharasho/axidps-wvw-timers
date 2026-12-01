@@ -4,8 +4,6 @@ An [axidps](https://github.com/darkharasho/axidps) plugin for World vs. World. I
 objectives can't be captured yet because of Righteous Indignation, and a live log of what just
 flipped.
 
-![WvW Timers: three objectives under Righteous Indignation with time left, and a live log of recent flips](media/window.png)
-
 ## What it does
 
 - **Protected** lists the camps, towers, keeps and Stonemist Castle still under Righteous
