@@ -1,7 +1,7 @@
 {
   "id": "darkharasho.wvw-timers",
   "name": "WvW Timers",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": "darkharasho",
   "api": 1,
   "permissions": ["gw2api", "game"],
