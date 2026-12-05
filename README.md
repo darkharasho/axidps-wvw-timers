@@ -13,7 +13,8 @@ flipped.
   holds it now, and how long ago. Flips by or against your team are marked "you". The log starts
   with the last 10 minutes of flips and follows the match from then on, checking every 15 seconds.
 
-In WvW it shows the map you're on; outside WvW, every map. Your team's colour shows in the title
+In WvW it shows the map you're on; outside WvW, every map. The window starts set to **Only in
+WvW** (its page in the hub, axidps 1.2.4 or later); switch that off to see it everywhere. Your team's colour shows in the title
 bar.
 
 ### Settings

@@ -1,14 +1,14 @@
 {
   "id": "darkharasho.wvw-timers",
   "name": "WvW Timers",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": "darkharasho",
   "api": 1,
   "permissions": ["gw2api", "game"],
   "gw2api": ["account"],
   "network": ["api.guildwars2.com"],
   "windows": [
-    {"id": "timers", "title": "WvW Timers", "entry": "timers.html", "open": true, "place": "beside-meter",
+    {"id": "timers", "title": "WvW Timers", "entry": "timers.html", "open": true, "place": "beside-meter", "wvw": true,
      "description": "objectives under Righteous Indignation, and a live log of flips",
      "icon": "activity",
      "settings": [
